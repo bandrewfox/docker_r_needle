@@ -4,7 +4,10 @@
 # - Seurat's image is pinned by digest (it installs from live CRAN, so its tag alone would move).
 # - our packages come from a fixed CRAN snapshot (the day before Seurat's image was pushed) and a
 #   fixed Bioconductor release (the one Seurat's image sets, R_BIOC_VERSION).
-# Only the Ubuntu packages move: they are upgraded at each build, for security fixes.
+# Still moving between builds: the Ubuntu packages (upgraded at each build, for security fixes) and
+# the Bioconductor packages' patch versions (the release takes bug fixes, e.g. limma 4.0.0 ->
+# 4.0.x). So the pin a user of the image needs is its digest; /opt/r_package_versions.tsv lists
+# the R packages each build got (CI prints it).
 #
 # To move to a newer Seurat image: change the FROM digest, set CRAN_SNAPSHOT to the day before
 # that image was pushed, and check R_BIOC_VERSION in it (docker run --rm <image> env).
@@ -55,7 +58,9 @@ RUN Rscript -e "pkgs <- setdiff(trimws(sub('#.*', '', readLines('/tmp/packages.t
     ok <- vapply(pkgs, function(p) suppressWarnings(suppressPackageStartupMessages(requireNamespace(p, quietly = TRUE))), logical(1)); \
     if (!all(ok)) { message('Failed to load: ', paste(pkgs[!ok], collapse = ', ')); quit(status = 1) }; \
     stopifnot(rmarkdown::pandoc_available('1.12.3')); \
-    cat('R', as.character(getRversion()), '/ Bioconductor', Sys.getenv('R_BIOC_VERSION'), '/ Seurat', as.character(packageVersion('Seurat')), '\n')" && \
+    cat('R', as.character(getRversion()), '/ Bioconductor', Sys.getenv('R_BIOC_VERSION'), '/ Seurat', as.character(packageVersion('Seurat')), '\n'); \
+    ip <- installed.packages()[, c('Package', 'Version', 'LibPath')]; \
+    write.table(ip[order(ip[, 'Package']), ], '/opt/r_package_versions.tsv', sep = '\t', quote = FALSE, row.names = FALSE)" && \
     rm -f /tmp/packages.txt
 
 CMD ["R"]

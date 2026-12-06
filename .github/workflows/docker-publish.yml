@@ -24,6 +24,7 @@ jobs:
       contents: read
       packages: write
 
+    # actions pinned by commit (a tag can be moved); the version in each comment
     steps:
       # The image is several GB: make room on the runner
       - name: Free disk space
@@ -33,11 +34,11 @@ jobs:
           df -h /
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Log into registry ${{ env.REGISTRY }}
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -45,13 +46,13 @@ jobs:
 
       - name: Extract Docker metadata
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
 
       # load: keeps the image in the runner's docker for the scan below
       - name: Build Docker image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
           load: true
@@ -62,6 +63,10 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           for t in $(echo "${{ steps.meta.outputs.tags }}"); do docker push "$t"; done
+
+      # what this build got (the Bioconductor patch versions move between builds)
+      - name: R package versions
+        run: docker run --rm "${{ fromJSON(steps.meta.outputs.json).tags[0] }}" cat /opt/r_package_versions.tsv
 
       # Report only (does not fail the build): HIGH and CRITICAL with a fix available.
       # Trivy's image pinned by digest (its GitHub action's tags were hijacked in 2026).

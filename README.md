@@ -15,8 +15,12 @@ images under that name stay pullable.
   was pushed), for every R user (`Rprofile.site`).
 - Bioconductor, by release (`R_BIOC_VERSION`, the one Seurat's image uses).
 
-Only the Ubuntu packages move: `apt-get upgrade` at each build, for security fixes. So rebuild
-now and then even when nothing else changes.
+Still moving between builds: the Ubuntu packages (`apt-get upgrade` at each build, for security
+fixes; so rebuild now and then even when nothing else changes) and the Bioconductor packages'
+patch versions within the release (e.g. limma 4.0.0 -> 4.0.x). So a user of the image pins it by
+digest, and each build's R package versions are in `/opt/r_package_versions.tsv` (CI prints them).
+
+GitHub Actions in the workflow are pinned by commit, not by tag (a tag can be moved).
 
 The build fails if a package does not install or does not load, or if pandoc is missing.
 
