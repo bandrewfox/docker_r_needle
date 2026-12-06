@@ -1,9 +1,44 @@
-# bioconductor base docker with extras on top of my previous build
+# docker_r_needle
 
-This repo uses this Docker image as the base layer:
-https://github.com/bandrewfox/docker_bioconductor_3_10_extras/pkgs/container/docker_bioconductor_3_10_extras
+The R image for exprdb's flask R server and its R sandbox: `satijalab/seurat` plus the R packages
+our templates use (`packages.txt`) and pip (for the flask image built on top).
 
-I didn't want to rebuild the whole thing, so I am adding on top of that one
+Published to `ghcr.io/bandrewfox/docker_r_needle`. Until 2026-12 this repo was
+`docker_bioconductor_3_10_extras_v3` (R 3.6.3, Bioconductor 3.10 on Debian 10); the old
+images under that name stay pullable.
 
-Then I copied my v2 Dockerfile and added OS upgrade lines:
-https://github.com/bandrewfox/docker_bioconductor_3_10_extras_v2
+## What is pinned
+
+- Seurat's image, by digest (`FROM` in the Dockerfile): it installs from live CRAN, so its tag
+  alone would change under us.
+- CRAN, by a Posit Package Manager snapshot date (`CRAN_SNAPSHOT`, the day before Seurat's image
+  was pushed), for every R user (`Rprofile.site`).
+- Bioconductor, by release (`R_BIOC_VERSION`, the one Seurat's image uses).
+
+Only the Ubuntu packages move: `apt-get upgrade` at each build, for security fixes. So rebuild
+now and then even when nothing else changes.
+
+The build fails if a package does not install or does not load, or if pandoc is missing.
+
+## Releasing a version
+
+Tag by date. CI builds the tag, pushes `ghcr.io/bandrewfox/docker_r_needle:<tag>`, and prints a
+Trivy scan (HIGH and CRITICAL with a fix) in the job log:
+
+    git tag v2026.12.06
+    git push origin v2026.12.06
+
+A push to `main` builds `:main` (for trying out). exprdb's `conf/docker/flask/Dockerfile` names
+the image it uses (`BASE_IMAGE`); move it to the new tag there.
+
+## Building locally
+
+    docker build -t docker_r_needle:test .
+    docker run --rm -it docker_r_needle:test R
+
+## Moving to a newer Seurat image
+
+Change the `FROM` digest (`docker pull satijalab/seurat:<version>` prints it), set `CRAN_SNAPSHOT`
+to the day before that image was pushed, and check `R_BIOC_VERSION` in it
+(`docker run --rm satijalab/seurat:<version> env`). A new R or Bioconductor release can change
+limma / edgeR results: compare a few real analyses before moving exprdb to it.

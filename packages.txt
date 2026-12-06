@@ -1,0 +1,36 @@
+# R packages added on top of Seurat's image (one per line; pak finds CRAN and Bioconductor ones).
+# Seurat's image already has limma, DESeq2, ComplexHeatmap, data.table, ggplot2, ... and pandoc.
+
+# plotting
+gridtext
+gridGraphics
+ggpubr
+ggExtra
+survminer
+UpSetR
+VennDiagram
+corrplot
+networkD3
+qgraph
+plotmo
+
+# statistics and modelling
+glmnet
+pROC
+Hmisc
+Ryacas
+apcluster
+
+# Bioconductor: expression, enrichment, annotation
+GEOquery
+edgeR
+geneplotter
+fgsea
+GSVA
+clusterProfiler
+enrichplot
+DOSE
+GOSemSim
+org.Hs.eg.db
+org.Mm.eg.db
+org.Rn.eg.db
